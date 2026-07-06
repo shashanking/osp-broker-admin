@@ -492,28 +492,33 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
   void _showSoftDeleteDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Soft Delete Auction'),
         content: Text(
           'Are you sure you want to soft delete "${auction!.title}"?\n\nThis will hide the auction but keep it in the database.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
+              // Close the dialog FIRST, then work with the screen's own
+              // context. (Popping/looking up via the dialog context after the
+              // await used to throw and cascade into an extra pop → blank page.)
+              Navigator.pop(dialogContext);
+              final messenger = ScaffoldMessenger.of(context);
               try {
-                await ref.read(auctionNotifierProvider.notifier).softDeleteAuction(auction!.id);
-                Navigator.pop(context); // Close delete dialog
-                Navigator.pop(context); // Go back to auction list
-                ScaffoldMessenger.of(context).showSnackBar(
+                await ref
+                    .read(auctionNotifierProvider.notifier)
+                    .softDeleteAuction(auction!.id);
+                if (mounted) Navigator.of(context).pop(); // back to list
+                messenger.showSnackBar(
                   const SnackBar(content: Text('Auction soft deleted successfully')),
                 );
               } catch (e) {
-                Navigator.pop(context); // Close delete dialog
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(content: Text('Error soft deleting auction: ${e.toString()}')),
                 );
               }
@@ -529,28 +534,32 @@ class _AuctionDetailScreenState extends ConsumerState<AuctionDetailScreen> {
   void _showHardDeleteDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Hard Delete Auction'),
         content: Text(
           'Are you sure you want to permanently delete "${auction!.title}"?\n\nThis action cannot be undone!',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
+              // Close the dialog FIRST (see soft-delete note — the old
+              // dialog-context pops after the await blanked the page).
+              Navigator.pop(dialogContext);
+              final messenger = ScaffoldMessenger.of(context);
               try {
-                await ref.read(auctionNotifierProvider.notifier).hardDeleteAuction(auction!.id);
-                Navigator.pop(context); // Close delete dialog
-                Navigator.pop(context); // Go back to auction list
-                ScaffoldMessenger.of(context).showSnackBar(
+                await ref
+                    .read(auctionNotifierProvider.notifier)
+                    .hardDeleteAuction(auction!.id);
+                if (mounted) Navigator.of(context).pop(); // back to list
+                messenger.showSnackBar(
                   const SnackBar(content: Text('Auction permanently deleted')),
                 );
               } catch (e) {
-                Navigator.pop(context); // Close delete dialog
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(content: Text('Error deleting auction: ${e.toString()}')),
                 );
               }

@@ -901,29 +901,31 @@ class _AuctionScreenState extends ConsumerState<AuctionScreen> {
   void _showDeleteCategoryDialog(category) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Category'),
         content: Text('Are you sure you want to delete "${category.name}"?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
+              // Close the dialog first; never touch its context after awaits
+              // (post-await pops on the dialog context cascade → blank page).
+              Navigator.pop(dialogContext);
+              final messenger = ScaffoldMessenger.of(context);
               try {
                 await ref
                     .read(auctionNotifierProvider.notifier)
                     .deleteCategory(category.id);
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   const SnackBar(
                     content: Text('Category deleted successfully'),
                   ),
                 );
               } catch (e) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(
                     content: Text('Error deleting category: ${e.toString()}'),
                   ),
