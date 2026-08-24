@@ -51,12 +51,14 @@ class BusinessDirectoriesNotifier extends StateNotifier<BusinessDirectoriesState
   Future<BusinessCategory> createBusinessCategory({
     required String name,
     required String description,
+    String? parentId,
   }) async {
     state = state.copyWith(isCreating: true, error: null);
     try {
       final newCategory = await _repository.createBusinessCategory(
         name: name,
         description: description,
+        parentId: parentId,
       );
       
       state = state.copyWith(

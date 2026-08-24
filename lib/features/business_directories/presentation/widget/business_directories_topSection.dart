@@ -84,7 +84,14 @@ class _BusinessDirectoriesTopSectionState
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AddBusinessCategoryDialog(
-        onSave: (name, description) async {
+        // Existing top-level categories can be chosen as the parent, making
+        // the new one a subcategory.
+        parentOptions: ref
+            .read(businessDirectoriesNotifierProvider)
+            .categories
+            .where((c) => !c.isDeleted && (c.parentId == null || c.parentId!.isEmpty))
+            .toList(),
+        onSave: (name, description, parentId) async {
           // This will be called when the user saves the category
           debugPrint('Saving category: $name with description: $description');
 
@@ -95,6 +102,7 @@ class _BusinessDirectoriesTopSectionState
                 .createBusinessCategory(
                   name: name,
                   description: description,
+                  parentId: parentId,
                 );
             return true;
           } catch (e) {

@@ -3,11 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:osp_broker_admin/features/business_directories/domain/business_directories_model.dart';
 
 class AddBusinessCategoryDialog extends ConsumerStatefulWidget {
-  final Function(String name, String description) onSave;
+  /// [parentId] is null for a top-level industry, or the id of the category
+  /// this one sits under.
+  final Function(String name, String description, String? parentId) onSave;
   final BusinessCategory? category;
-  const AddBusinessCategoryDialog(
-      {Key? key, this.category, required this.onSave})
-      : super(key: key);
+
+  /// Top-level categories that can be picked as a parent.
+  final List<BusinessCategory> parentOptions;
+
+  const AddBusinessCategoryDialog({
+    Key? key,
+    this.category,
+    required this.onSave,
+    this.parentOptions = const [],
+  }) : super(key: key);
 
   @override
   ConsumerState<AddBusinessCategoryDialog> createState() =>
@@ -20,6 +29,7 @@ class _AddBusinessCategoryDialogState
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   bool _isLoading = false;
+  String? _parentId;
 
   @override
   void initState() {
@@ -47,7 +57,7 @@ class _AddBusinessCategoryDialogState
       final description = _descriptionController.text.trim();
 
       // Call the onSave callback
-      await widget.onSave(name, description);
+      await widget.onSave(name, description, _parentId);
 
       // Close dialog on success - use a slight delay to ensure state is properly updated
       if (mounted) {
@@ -148,6 +158,54 @@ class _AddBusinessCategoryDialogState
                   return null;
                 },
               ),
+
+              // Parent picker — choosing one makes this a subcategory.
+              // Only offered when creating (re-parenting an existing category
+              // would move every business under it).
+              if (widget.category == null && widget.parentOptions.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                const Text(
+                  'Parent category',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: Color(0xFF121212),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String?>(
+                  value: _parentId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: const Color(0xFFEBE6DC),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(35),
+                      borderSide: const BorderSide(color: Color(0xFFC8C8C8)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(35),
+                      borderSide: const BorderSide(color: Color(0xFFC8C8C8)),
+                    ),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('None — top-level industry'),
+                    ),
+                    ...widget.parentOptions.map(
+                      (c) => DropdownMenuItem<String?>(
+                        value: c.id,
+                        child: Text(c.name),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) => setState(() => _parentId = v),
+                ),
+              ],
 
               const SizedBox(height: 34),
 

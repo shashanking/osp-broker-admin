@@ -30,18 +30,22 @@ class BusinessDirectoriesRepository {
     }
   }
 
-  /// Creates a new business category
+  /// Creates a new business category. Pass [parentId] to create a
+  /// subcategory under an existing (top-level) category.
   Future<BusinessCategory> createBusinessCategory({
     required String name,
     required String description,
+    String? parentId,
   }) async {
     try {
-      log('Creating business category with name: $name, description: $description');
+      log('Creating business category with name: $name, description: $description'
+          '${parentId != null ? ', parent: $parentId' : ''}');
       final response = await _apiService.post(
         '/business/category',
         data: {
           'name': name,
           'description': description,
+          if (parentId != null && parentId.isNotEmpty) 'parentId': parentId,
         },
       );
       

@@ -39,6 +39,8 @@ class BusinessCategory with _$BusinessCategory {
     required DateTime createdAt,
     required DateTime updatedAt,
     @Default(<BusinessItem>[]) List<BusinessItem> business,
+    /// Set when this category is a subcategory of another.
+    String? parentId,
   }) = _BusinessCategory;
 
   factory BusinessCategory.fromJson(Map<String, dynamic> json) => 

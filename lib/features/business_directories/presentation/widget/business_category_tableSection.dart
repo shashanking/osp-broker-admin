@@ -273,7 +273,7 @@ class _BusinessCategoryTableSectionState
                                   builder: (context) =>
                                       AddBusinessCategoryDialog(
                                     category: category,
-                                    onSave: (name, description) async {
+                                    onSave: (name, description, _) async {
                                       await ref
                                           .read(
                                               businessDirectoriesNotifierProvider
