@@ -46,6 +46,13 @@ String buildCsv(
   return buffer.toString();
 }
 
+/// Save an already-built CSV string (e.g. a template streamed from the API).
+Future<void> saveCsvString({
+  required String fileName,
+  required String csv,
+}) =>
+    impl.saveCsv(fileName: fileName, csv: csv);
+
 Future<void> exportCsv({
   required String fileName,
   required List<Map<String, Object?>> rows,

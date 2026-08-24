@@ -8,6 +8,7 @@ import 'package:osp_broker_admin/features/bd_scraper/application/scraper_notifie
 import 'package:osp_broker_admin/features/bd_scraper/domain/scraper_models.dart';
 import 'package:osp_broker_admin/features/bd_scraper/presentation/widgets/start_scrape_dialog.dart';
 import 'package:osp_broker_admin/features/bd_scraper/presentation/widgets/edit_pending_dialog.dart';
+import 'package:osp_broker_admin/features/bd_scraper/presentation/widgets/imports_tab.dart';
 import 'package:osp_broker_admin/features/business_directories/application/business_directories_notifier.dart';
 
 final GoRoute goRouteBdScraper = GoRoute(
@@ -34,9 +35,10 @@ class _BdScraperPageState extends ConsumerState<BdScraperPage> with SingleTicker
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 2, vsync: this);
+    _tab = TabController(length: 3, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(scraperJobsProvider.notifier).load();
+      ref.read(scraperImportsProvider.notifier).load();
       ref.read(scraperPendingProvider.notifier).load();
       // Categories are needed by the approve dialog
       ref.read(businessDirectoriesNotifierProvider.notifier).loadBusinessCategories();
@@ -96,6 +98,7 @@ class _BdScraperPageState extends ConsumerState<BdScraperPage> with SingleTicker
                   controller: _tab,
                   tabs: const [
                     Tab(text: 'Scrape jobs'),
+                    Tab(text: 'Imports'),
                     Tab(text: 'Pending review'),
                   ],
                 ),
@@ -107,6 +110,7 @@ class _BdScraperPageState extends ConsumerState<BdScraperPage> with SingleTicker
               controller: _tab,
               children: const [
                 _JobsTab(),
+                ImportsTab(),
                 _PendingTab(),
               ],
             ),
@@ -288,9 +292,12 @@ class _PendingTabState extends ConsumerState<_PendingTab> {
                     prefixIcon: Icon(Icons.search, size: 18),
                     hintText: 'Search name / email / city',
                   ),
-                  onSubmitted: (v) => ref.read(scraperPendingProvider.notifier).applyFilter(
-                        state.filter.copyWith(search: v, page: 1),
-                      ),
+                  onSubmitted: (v) {
+                    setState(_selected.clear);
+                    ref.read(scraperPendingProvider.notifier).applyFilter(
+                          state.filter.copyWith(search: v, page: 1),
+                        );
+                  },
                 ),
               ),
               const SizedBox(width: 12),
@@ -301,6 +308,7 @@ class _PendingTabState extends ConsumerState<_PendingTab> {
                     .toList(),
                 onChanged: (v) {
                   if (v != null) {
+                    setState(_selected.clear);
                     ref.read(scraperPendingProvider.notifier).applyFilter(
                           state.filter.copyWith(status: v, page: 1),
                         );
@@ -318,7 +326,10 @@ class _PendingTabState extends ConsumerState<_PendingTab> {
               IconButton(
                 tooltip: 'Refresh',
                 icon: const Icon(Icons.refresh),
-                onPressed: () => ref.read(scraperPendingProvider.notifier).load(),
+                onPressed: () {
+                  setState(_selected.clear);
+                  ref.read(scraperPendingProvider.notifier).load();
+                },
               ),
             ],
           ),
@@ -332,8 +343,48 @@ class _PendingTabState extends ConsumerState<_PendingTab> {
         else if (state.items.isEmpty)
           const Expanded(child: Center(child: Text('No records match the current filter')))
         else
-          Expanded(child: _pendingTable(state)),
+          Expanded(
+            child: Column(children: [
+              Expanded(child: _pendingTable(state)),
+              _pager(state),
+            ]),
+          ),
       ],
+    );
+  }
+
+  // Prev/next pager — without this only the first 25 records were reachable.
+  Widget _pager(ScraperPendingState state) {
+    final f = state.filter;
+    final from = (f.page - 1) * f.pageSize + 1;
+    final to = ((f.page - 1) * f.pageSize + state.items.length).clamp(0, state.total);
+    final lastPage = state.total == 0 ? 1 : ((state.total + f.pageSize - 1) ~/ f.pageSize);
+    void goTo(int page) {
+      setState(_selected.clear);
+      ref.read(scraperPendingProvider.notifier).applyFilter(f.copyWith(page: page));
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text('$from–$to of ${state.total}',
+              style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Previous page',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: f.page > 1 && !state.loading ? () => goTo(f.page - 1) : null,
+          ),
+          Text('${f.page} / $lastPage', style: const TextStyle(fontSize: 12)),
+          IconButton(
+            tooltip: 'Next page',
+            icon: const Icon(Icons.chevron_right),
+            onPressed: f.page < lastPage && !state.loading ? () => goTo(f.page + 1) : null,
+          ),
+        ],
+      ),
     );
   }
 
@@ -347,16 +398,34 @@ class _PendingTabState extends ConsumerState<_PendingTab> {
           headingRowHeight: 40,
           dataRowMinHeight: 56,
           dataRowMaxHeight: 64,
-          columns: const [
-            DataColumn(label: Text('Sel')),
-            DataColumn(label: Text('Business')),
-            DataColumn(label: Text('Email')),
-            DataColumn(label: Text('Phone')),
-            DataColumn(label: Text('Location')),
-            DataColumn(label: Text('Source')),
-            DataColumn(label: Text('Conf')),
-            DataColumn(label: Text('Flags')),
-            DataColumn(label: Text('Actions')),
+          columns: [
+            DataColumn(
+              label: Checkbox(
+                tristate: true,
+                value: _selected.isEmpty
+                    ? false
+                    : _selected.length >= state.items.length
+                        ? true
+                        : null,
+                onChanged: (_) => setState(() {
+                  if (_selected.length >= state.items.length) {
+                    _selected.clear();
+                  } else {
+                    _selected
+                      ..clear()
+                      ..addAll(state.items.map((b) => b.id));
+                  }
+                }),
+              ),
+            ),
+            const DataColumn(label: Text('Business')),
+            const DataColumn(label: Text('Email')),
+            const DataColumn(label: Text('Phone')),
+            const DataColumn(label: Text('Location')),
+            const DataColumn(label: Text('Source')),
+            const DataColumn(label: Text('Conf')),
+            const DataColumn(label: Text('Flags')),
+            const DataColumn(label: Text('Actions')),
           ],
           rows: state.items.map((b) {
             final isSelected = _selected.contains(b.id);
@@ -373,7 +442,35 @@ class _PendingTabState extends ConsumerState<_PendingTab> {
                     }
                   }),
                 )),
-                DataCell(SizedBox(width: 200, child: Text(b.businessName, overflow: TextOverflow.ellipsis))),
+                DataCell(SizedBox(
+                  width: 220,
+                  child: Row(children: [
+                    if (b.logoUrl != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: CircleAvatar(
+                          radius: 12,
+                          backgroundColor: Colors.grey.shade200,
+                          foregroundImage: NetworkImage(b.logoUrl!),
+                          onForegroundImageError: (_, __) {},
+                          child: const Icon(Icons.storefront, size: 12, color: Colors.black38),
+                        ),
+                      ),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(b.businessName, overflow: TextOverflow.ellipsis),
+                          if (b.slogan != null && b.slogan!.isNotEmpty)
+                            Text(b.slogan!,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 11, color: Colors.black54)),
+                        ],
+                      ),
+                    ),
+                  ]),
+                )),
                 DataCell(SizedBox(
                   width: 180,
                   child: Row(

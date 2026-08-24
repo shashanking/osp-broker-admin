@@ -126,6 +126,35 @@ class ScrapeJob {
       );
 }
 
+/// One email the scraper considered, with provenance + trust score.
+class EmailCandidate {
+  final String email;
+  final String source; // scraped-mailto | scraped-text | guessed | import
+  final double score;
+  const EmailCandidate({required this.email, required this.source, required this.score});
+  factory EmailCandidate.fromJson(Map<String, dynamic> j) => EmailCandidate(
+        email: j['email'] as String? ?? '',
+        source: j['source'] as String? ?? '',
+        score: (j['score'] as num?)?.toDouble() ?? 0,
+      );
+}
+
+/// A named person found on the site or in the import sheet.
+class ScrapedContact {
+  final String? name;
+  final String? role;
+  final String? email;
+  final String? phone;
+  const ScrapedContact({this.name, this.role, this.email, this.phone});
+  factory ScrapedContact.fromJson(Map<String, dynamic> j) => ScrapedContact(
+        name: j['name'] as String?,
+        role: j['role'] as String?,
+        email: j['email'] as String?,
+        phone: j['phone'] as String?,
+      );
+  String get label => [name, role].whereType<String>().where((s) => s.isNotEmpty).join(' — ');
+}
+
 class ScrapedBusiness {
   final String id;
   final String businessName;
@@ -133,6 +162,8 @@ class ScrapedBusiness {
   final String? primaryDomain;
   final String? email;
   final ScrapedEmailConfidence emailConfidence;
+  final List<EmailCandidate> emailCandidates;
+  final List<ScrapedContact> contacts;
   final String? phone;
   final List<String> altPhones;
   final Map<String, dynamic> socialLinks;
@@ -144,6 +175,13 @@ class ScrapedBusiness {
   final String? industry;
   final String? category;
   final String? description;
+  final String? slogan;
+  final String? logoUrl;
+  final String? bannerUrl;
+  final String? mission;
+  final String? companyType;
+  final String? yearsInBusiness; // founded year when extracted
+  final List<String> servingAreas;
   final List<String> services;
   final List<String> products;
   final String sourceUrl;
@@ -164,6 +202,8 @@ class ScrapedBusiness {
     required this.primaryDomain,
     required this.email,
     required this.emailConfidence,
+    this.emailCandidates = const [],
+    this.contacts = const [],
     required this.phone,
     required this.altPhones,
     required this.socialLinks,
@@ -175,6 +215,13 @@ class ScrapedBusiness {
     required this.industry,
     required this.category,
     required this.description,
+    this.slogan,
+    this.logoUrl,
+    this.bannerUrl,
+    this.mission,
+    this.companyType,
+    this.yearsInBusiness,
+    this.servingAreas = const [],
     required this.services,
     required this.products,
     required this.sourceUrl,
@@ -196,6 +243,16 @@ class ScrapedBusiness {
         primaryDomain: j['primaryDomain'] as String?,
         email: j['email'] as String?,
         emailConfidence: _parseEmailConf(j['emailConfidence'] as String?),
+        emailCandidates: (j['emailCandidates'] as List?)
+                ?.whereType<Map>()
+                .map((e) => EmailCandidate.fromJson(Map<String, dynamic>.from(e)))
+                .toList() ??
+            const [],
+        contacts: (j['contacts'] as List?)
+                ?.whereType<Map>()
+                .map((e) => ScrapedContact.fromJson(Map<String, dynamic>.from(e)))
+                .toList() ??
+            const [],
         phone: j['phone'] as String?,
         altPhones: (j['altPhones'] as List?)?.cast<String>() ?? const [],
         socialLinks: (j['socialLinks'] as Map?)?.cast<String, dynamic>() ?? const {},
@@ -207,6 +264,13 @@ class ScrapedBusiness {
         industry: j['industry'] as String?,
         category: j['category'] as String?,
         description: j['description'] as String?,
+        slogan: j['slogan'] as String?,
+        logoUrl: j['logoUrl'] as String?,
+        bannerUrl: j['bannerUrl'] as String?,
+        mission: j['mission'] as String?,
+        companyType: j['companyType'] as String?,
+        yearsInBusiness: j['yearsInBusiness'] as String?,
+        servingAreas: (j['servingAreas'] as List?)?.cast<String>() ?? const [],
         services: (j['services'] as List?)?.cast<String>() ?? const [],
         products: (j['products'] as List?)?.cast<String>() ?? const [],
         sourceUrl: (j['sourceUrl'] as String?) ?? '',
@@ -234,6 +298,125 @@ class PagedList<T> {
     required this.page,
     required this.pageSize,
   });
+}
+
+// ---------- CSV / GMB imports ----------
+
+enum ScrapeImportStatus { pending, processing, completed, failed }
+
+ScrapeImportStatus _parseImportStatus(String? s) {
+  switch (s) {
+    case 'PROCESSING':
+      return ScrapeImportStatus.processing;
+    case 'COMPLETED':
+      return ScrapeImportStatus.completed;
+    case 'FAILED':
+      return ScrapeImportStatus.failed;
+    default:
+      return ScrapeImportStatus.pending;
+  }
+}
+
+class ImportRowError {
+  final int row;
+  final String? companyName;
+  final String reason;
+  const ImportRowError({required this.row, this.companyName, required this.reason});
+  factory ImportRowError.fromJson(Map<String, dynamic> j) => ImportRowError(
+        row: (j['row'] as num?)?.toInt() ?? 0,
+        companyName: j['companyName'] as String?,
+        reason: j['reason'] as String? ?? '',
+      );
+}
+
+class ScrapeImportBatch {
+  final String id;
+  final String fileName;
+  final ScrapeImportStatus status;
+  final int totalRows;
+  final int queuedRows;
+  final int invalidRows;
+  final int duplicateRows;
+  final List<ImportRowError> errorReport;
+  final String? error;
+  final DateTime createdAt;
+
+  const ScrapeImportBatch({
+    required this.id,
+    required this.fileName,
+    required this.status,
+    required this.totalRows,
+    required this.queuedRows,
+    required this.invalidRows,
+    required this.duplicateRows,
+    required this.errorReport,
+    required this.error,
+    required this.createdAt,
+  });
+
+  factory ScrapeImportBatch.fromJson(Map<String, dynamic> j) => ScrapeImportBatch(
+        id: j['id'] as String,
+        fileName: j['fileName'] as String? ?? 'upload',
+        status: _parseImportStatus(j['status'] as String?),
+        totalRows: (j['totalRows'] as num?)?.toInt() ?? 0,
+        queuedRows: (j['queuedRows'] as num?)?.toInt() ?? 0,
+        invalidRows: (j['invalidRows'] as num?)?.toInt() ?? 0,
+        duplicateRows: (j['duplicateRows'] as num?)?.toInt() ?? 0,
+        errorReport: (j['errorReport'] as List?)
+                ?.whereType<Map>()
+                .map((e) => ImportRowError.fromJson(Map<String, dynamic>.from(e)))
+                .toList() ??
+            const [],
+        error: j['error'] as String?,
+        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
+      );
+}
+
+/// Cheap live counters from GET /scraper/imports/:id/progress.
+class ImportProgress {
+  final String batchId;
+  final ScrapeImportStatus status;
+  final int jobsTotal;
+  final int jobsCompleted;
+  final int jobsFailed;
+  final int jobsRunning;
+  final int jobsQueued;
+  final int recordsSaved;
+  final int recordsWithEmail;
+  final int recordsScrapedEmail;
+
+  const ImportProgress({
+    required this.batchId,
+    required this.status,
+    required this.jobsTotal,
+    required this.jobsCompleted,
+    required this.jobsFailed,
+    required this.jobsRunning,
+    required this.jobsQueued,
+    required this.recordsSaved,
+    required this.recordsWithEmail,
+    required this.recordsScrapedEmail,
+  });
+
+  double get fraction => jobsTotal > 0 ? ((jobsCompleted + jobsFailed) / jobsTotal).clamp(0.0, 1.0) : 0.0;
+
+  factory ImportProgress.fromJson(Map<String, dynamic> j) {
+    final jobs = (j['jobs'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final records = (j['records'] as Map?)?.cast<String, dynamic>() ?? const {};
+    int n(Map<String, dynamic> m, String k) => (m[k] as num?)?.toInt() ?? 0;
+    return ImportProgress(
+      batchId: j['batchId'] as String? ?? '',
+      status: _parseImportStatus(j['status'] as String?),
+      jobsTotal: n(jobs, 'total'),
+      jobsCompleted: n(jobs, 'completed'),
+      jobsFailed: n(jobs, 'failed'),
+      jobsRunning: n(jobs, 'running'),
+      jobsQueued: n(jobs, 'queued'),
+      recordsSaved: n(records, 'saved'),
+      recordsWithEmail: n(records, 'withEmail'),
+      recordsScrapedEmail: n(records, 'scrapedEmail'),
+    );
+  }
 }
 
 class ScraperSource {

@@ -114,6 +114,137 @@ final scraperJobsProvider = StateNotifierProvider<ScraperJobsNotifier, ScraperJo
   return ScraperJobsNotifier(ref.watch(scraperRepositoryProvider));
 });
 
+// ---------- CSV / GMB imports ----------
+
+class ScraperImportsState {
+  final bool loading;
+  final bool uploading;
+  final String? error;
+  final List<ScrapeImportBatch> batches;
+  // Live counters, keyed by batch id — refreshed while a batch is PROCESSING.
+  final Map<String, ImportProgress> progress;
+  const ScraperImportsState({
+    required this.loading,
+    required this.uploading,
+    required this.error,
+    required this.batches,
+    required this.progress,
+  });
+  factory ScraperImportsState.initial() => const ScraperImportsState(
+        loading: false,
+        uploading: false,
+        error: null,
+        batches: [],
+        progress: {},
+      );
+  ScraperImportsState copyWith({
+    bool? loading,
+    bool? uploading,
+    String? error,
+    List<ScrapeImportBatch>? batches,
+    Map<String, ImportProgress>? progress,
+  }) =>
+      ScraperImportsState(
+        loading: loading ?? this.loading,
+        uploading: uploading ?? this.uploading,
+        error: error,
+        batches: batches ?? this.batches,
+        progress: progress ?? this.progress,
+      );
+}
+
+class ScraperImportsNotifier extends StateNotifier<ScraperImportsState> {
+  final ScraperRepository _repo;
+  Timer? _poller;
+
+  ScraperImportsNotifier(this._repo) : super(ScraperImportsState.initial());
+
+  @override
+  void dispose() {
+    _poller?.cancel();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    state = state.copyWith(loading: true, error: null);
+    try {
+      final res = await _repo.listImports(pageSize: 20);
+      state = state.copyWith(loading: false, batches: res.items);
+      await _refreshProgress();
+      _maybeStartPolling();
+    } catch (e) {
+      state = state.copyWith(loading: false, error: e.toString());
+    }
+  }
+
+  // Progress for active batches + the most recent finished one (final numbers).
+  Future<void> _refreshProgress() async {
+    final targets = <String>{
+      for (final b in state.batches)
+        if (b.status == ScrapeImportStatus.processing || b.status == ScrapeImportStatus.pending) b.id,
+    };
+    if (state.batches.isNotEmpty) targets.add(state.batches.first.id);
+    final updated = Map<String, ImportProgress>.from(state.progress);
+    for (final id in targets) {
+      try {
+        updated[id] = await _repo.getImportProgress(id);
+      } catch (e) {
+        debugPrint('import progress failed for $id: $e');
+      }
+    }
+    if (mounted) state = state.copyWith(progress: updated);
+  }
+
+  void _maybeStartPolling() {
+    final active = state.batches.any(
+      (b) => b.status == ScrapeImportStatus.processing || b.status == ScrapeImportStatus.pending,
+    );
+    if (active) {
+      _poller ??= Timer.periodic(const Duration(seconds: 5), (_) => _refreshSilent());
+    } else {
+      _poller?.cancel();
+      _poller = null;
+    }
+  }
+
+  Future<void> _refreshSilent() async {
+    try {
+      final res = await _repo.listImports(pageSize: 20);
+      if (!mounted) return;
+      state = state.copyWith(batches: res.items, loading: false);
+      await _refreshProgress();
+      _maybeStartPolling();
+    } catch (e) {
+      debugPrint('imports poll failed: $e');
+    }
+  }
+
+  Future<ScrapeImportBatch> upload({required List<int> bytes, required String fileName}) async {
+    state = state.copyWith(uploading: true, error: null);
+    try {
+      final batch = await _repo.importCsv(bytes: bytes, fileName: fileName);
+      state = state.copyWith(uploading: false, batches: [batch, ...state.batches]);
+      _maybeStartPolling();
+      return batch;
+    } catch (e) {
+      state = state.copyWith(uploading: false, error: e.toString());
+      rethrow;
+    }
+  }
+
+  Future<int> resume(String id) async {
+    final resumed = await _repo.resumeImport(id);
+    await load();
+    return resumed;
+  }
+
+  Future<String> downloadTemplate() => _repo.downloadTemplate();
+}
+
+final scraperImportsProvider = StateNotifierProvider<ScraperImportsNotifier, ScraperImportsState>((ref) {
+  return ScraperImportsNotifier(ref.watch(scraperRepositoryProvider));
+});
+
 // ---------- Pending review ----------
 
 class ScraperPendingFilter {

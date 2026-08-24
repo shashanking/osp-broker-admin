@@ -163,4 +163,66 @@ class ScraperRepository {
       throw Exception('Reject failed: ${e.message}');
     }
   }
+
+  // ---------- CSV / GMB imports ----------
+
+  /// Upload a CSV/XLSX of companies (GMB export or client sheet). The backend
+  /// queues one enrichment job per row and drains them in the background.
+  Future<ScrapeImportBatch> importCsv({
+    required List<int> bytes,
+    required String fileName,
+  }) async {
+    try {
+      final form = FormData.fromMap({
+        'file': MultipartFile.fromBytes(bytes, filename: fileName),
+      });
+      final res = await _api.post('/scraper/import', data: form);
+      return ScrapeImportBatch.fromJson(_unwrap(res));
+    } catch (e) {
+      throw Exception('Import failed: ${e is DioException ? (e.response?.data?['message'] ?? e.message) : e}');
+    }
+  }
+
+  Future<PagedList<ScrapeImportBatch>> listImports({int page = 1, int pageSize = 20}) async {
+    try {
+      final res = await _api.get('/scraper/imports', queryParameters: {
+        'page': page,
+        'pageSize': pageSize,
+      });
+      final data = _unwrap(res);
+      final items = (data['items'] as List? ?? const [])
+          .map((e) => ScrapeImportBatch.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+      return PagedList<ScrapeImportBatch>(
+        items: items,
+        total: (data['total'] as num?)?.toInt() ?? items.length,
+        page: (data['page'] as num?)?.toInt() ?? page,
+        pageSize: (data['pageSize'] as num?)?.toInt() ?? pageSize,
+      );
+    } catch (e) {
+      throw Exception('Failed to load imports: $e');
+    }
+  }
+
+  Future<ImportProgress> getImportProgress(String id) async {
+    final res = await _api.get('/scraper/imports/$id/progress');
+    return ImportProgress.fromJson(_unwrap(res));
+  }
+
+  /// Re-drain a batch left PROCESSING by a server restart.
+  Future<int> resumeImport(String id) async {
+    try {
+      final res = await _api.post('/scraper/imports/$id/resume');
+      return (_unwrap(res)['resumedJobs'] as num?)?.toInt() ?? 0;
+    } catch (e) {
+      throw Exception('Resume failed: $e');
+    }
+  }
+
+  /// The raw CSV template (text/csv, not the JSON envelope).
+  Future<String> downloadTemplate() async {
+    final res = await _api.get('/scraper/import/template');
+    final body = res.data;
+    return body is String ? body : body.toString();
+  }
 }

@@ -158,6 +158,11 @@ class TopBar extends ConsumerWidget {
         keywords: ['home', 'overview', 'stats', 'dashboard'],
       ),
       const _AdminSearchItem(
+        title: 'BD Scraper',
+        route: '/bd-scraper',
+        keywords: ['scraper', 'scrape', 'import', 'gmb', 'leads', 'pending review'],
+      ),
+      const _AdminSearchItem(
         title: 'Forums',
         route: '/forums',
         keywords: ['forum', 'topics', 'categories', 'posts'],

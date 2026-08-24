@@ -21,6 +21,7 @@ class _EditPendingDialogState extends ConsumerState<EditPendingDialog> {
   late final TextEditingController _state;
   late final TextEditingController _zip;
   late final TextEditingController _description;
+  late final TextEditingController _slogan;
   String? _categoryId;
   bool _saving = false;
   String? _error;
@@ -37,6 +38,7 @@ class _EditPendingDialogState extends ConsumerState<EditPendingDialog> {
     _state = TextEditingController(text: widget.record.state ?? '');
     _zip = TextEditingController(text: widget.record.postalCode ?? '');
     _description = TextEditingController(text: widget.record.description ?? '');
+    _slogan = TextEditingController(text: widget.record.slogan ?? '');
   }
 
   @override
@@ -50,6 +52,7 @@ class _EditPendingDialogState extends ConsumerState<EditPendingDialog> {
     _state.dispose();
     _zip.dispose();
     _description.dispose();
+    _slogan.dispose();
     super.dispose();
   }
 
@@ -63,6 +66,7 @@ class _EditPendingDialogState extends ConsumerState<EditPendingDialog> {
         'state': _state.text.trim().toUpperCase(),
         'postalCode': _zip.text.trim(),
         'description': _description.text.trim(),
+        'slogan': _slogan.text.trim(),
       };
 
   Future<void> _saveOnly() async {
@@ -146,8 +150,33 @@ class _EditPendingDialogState extends ConsumerState<EditPendingDialog> {
                 const SizedBox(width: 12),
                 Expanded(child: _tf('ZIP', _zip)),
               ]),
+              if (widget.record.emailCandidates.length > 1) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6, right: 2),
+                      child: Text('Other emails found:',
+                          style: TextStyle(fontSize: 12, color: Colors.black54)),
+                    ),
+                    ...widget.record.emailCandidates.take(6).map((c) => Tooltip(
+                          message: '${c.source} · score ${(c.score * 100).round()}% — tap to use',
+                          child: ActionChip(
+                            label: Text(c.email, style: const TextStyle(fontSize: 12)),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => setState(() => _email.text = c.email),
+                          ),
+                        )),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 12),
+              _tf('Slogan / tagline', _slogan),
               const SizedBox(height: 12),
               _tf('Description', _description, maxLines: 3),
+              _enrichedDetails(),
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 12),
@@ -184,6 +213,71 @@ class _EditPendingDialogState extends ConsumerState<EditPendingDialog> {
               : const Text('Save & approve'),
         ),
       ],
+    );
+  }
+
+  // Read-only summary of everything enrichment pulled beyond the editable
+  // basics — logo, founded year, company type, offerings, people, areas.
+  Widget _enrichedDetails() {
+    final r = widget.record;
+    final facts = <MapEntry<String, String>>[
+      if (r.yearsInBusiness != null && r.yearsInBusiness!.isNotEmpty)
+        MapEntry('Founded', r.yearsInBusiness!),
+      if (r.companyType != null && r.companyType!.isNotEmpty) MapEntry('Type', r.companyType!),
+      if (r.industry != null && r.industry!.isNotEmpty) MapEntry('Industry', r.industry!),
+      if (r.services.isNotEmpty) MapEntry('Services', r.services.join(', ')),
+      if (r.products.isNotEmpty) MapEntry('Products', r.products.join(', ')),
+      if (r.servingAreas.isNotEmpty) MapEntry('Serves', r.servingAreas.join(', ')),
+      if (r.contacts.isNotEmpty)
+        MapEntry('People', r.contacts.map((c) => c.label).where((s) => s.isNotEmpty).join(' · ')),
+      if (r.mission != null && r.mission!.isNotEmpty) MapEntry('Mission', r.mission!),
+    ];
+    if (facts.isEmpty && r.logoUrl == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              if (r.logoUrl != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: CircleAvatar(
+                    radius: 14,
+                    backgroundColor: Colors.white,
+                    foregroundImage: NetworkImage(r.logoUrl!),
+                    onForegroundImageError: (_, __) {},
+                    child: const Icon(Icons.storefront, size: 14, color: Colors.black38),
+                  ),
+                ),
+              const Text('Enriched details (go onto the listing when approved)',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            ]),
+            const SizedBox(height: 8),
+            ...facts.map((f) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                          text: '${f.key}: ',
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.black54, fontWeight: FontWeight.w600)),
+                      TextSpan(text: f.value, style: const TextStyle(fontSize: 12)),
+                    ]),
+                  ),
+                )),
+          ],
+        ),
+      ),
     );
   }
 
