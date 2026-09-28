@@ -22,6 +22,7 @@ import 'package:osp_broker_admin/features/rfp/presentation/pages/rfp_detail_page
 import 'package:osp_broker_admin/features/rfp/presentation/pages/rfps_page.dart';
 import 'package:osp_broker_admin/features/settings/presentation/settings_page.dart';
 import 'package:osp_broker_admin/features/shop/presentation/pages/shop_page.dart';
+import 'package:osp_broker_admin/features/game_cosmetics/presentation/pages/game_cosmetics_page.dart';
 import 'package:osp_broker_admin/features/orders/presentation/pages/orders_page.dart';
 import 'package:osp_broker_admin/features/splash/presentation/splash_page.dart';
 import 'package:osp_broker_admin/features/users/presentation/pages/memberships_page.dart';
@@ -204,6 +205,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 
           // Orders & receipts section
           GoRoute(
+            path: '/game-cosmetics',
+            name: 'game-cosmetics',
+            pageBuilder: (context, state) => const NoTransitionPage(
+              child: GameCosmeticsPage(),
+            ),
+          ),
+          GoRoute(
             path: '/orders',
             name: 'orders',
             pageBuilder: (context, state) => const NoTransitionPage(
@@ -269,6 +277,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               state.matchedLocation.startsWith('/rfps') ||
               state.matchedLocation.startsWith('/shop') ||
               state.matchedLocation.startsWith('/orders') ||
+              state.matchedLocation.startsWith('/game-cosmetics') ||
               state.matchedLocation.startsWith('/cms') ||
               state.matchedLocation.startsWith('/settings');
 

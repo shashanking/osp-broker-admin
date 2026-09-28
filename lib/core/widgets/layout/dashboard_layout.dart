@@ -232,7 +232,8 @@ class _DashboardLayoutState extends State<DashboardLayout> {
                           context,
                           icon: Icons.travel_explore,
                           label: 'BD Scraper',
-                          isSelected: widget.currentRoute.startsWith('/bd-scraper'),
+                          isSelected:
+                              widget.currentRoute.startsWith('/bd-scraper'),
                           onTap: () => context.go('/bd-scraper'),
                           isTablet: shouldCollapseSidebar,
                         ),
@@ -242,6 +243,15 @@ class _DashboardLayoutState extends State<DashboardLayout> {
                           label: 'Shop',
                           isSelected: widget.currentRoute.startsWith('/shop'),
                           onTap: () => context.go('/shop'),
+                          isTablet: shouldCollapseSidebar,
+                        ),
+                        _buildNavItem(
+                          context,
+                          icon: Icons.palette_outlined,
+                          label: 'Games Shop',
+                          isSelected:
+                              widget.currentRoute.startsWith('/game-cosmetics'),
+                          onTap: () => context.go('/game-cosmetics'),
                           isTablet: shouldCollapseSidebar,
                         ),
                         _buildNavItem(
@@ -500,6 +510,17 @@ class _DashboardLayoutState extends State<DashboardLayout> {
                     isSelected: widget.currentRoute.startsWith('/shop'),
                     onTap: () {
                       context.go('/shop');
+                      Navigator.pop(context);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    icon: Icons.palette_outlined,
+                    label: 'Games Shop',
+                    isSelected:
+                        widget.currentRoute.startsWith('/game-cosmetics'),
+                    onTap: () {
+                      context.go('/game-cosmetics');
                       Navigator.pop(context);
                     },
                   ),
