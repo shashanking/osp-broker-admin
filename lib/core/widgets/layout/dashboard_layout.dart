@@ -221,6 +221,24 @@ class _DashboardLayoutState extends State<DashboardLayout> {
                         ),
                         _buildNavItem(
                           context,
+                          icon: Icons.sell_outlined,
+                          label: 'Categories',
+                          isSelected:
+                              widget.currentRoute.startsWith('/categories'),
+                          onTap: () => context.go('/categories'),
+                          isTablet: shouldCollapseSidebar,
+                        ),
+                        _buildNavItem(
+                          context,
+                          icon: Icons.low_priority,
+                          label: 'Directory Order',
+                          isSelected:
+                              widget.currentRoute.startsWith('/directory-order'),
+                          onTap: () => context.go('/directory-order'),
+                          isTablet: shouldCollapseSidebar,
+                        ),
+                        _buildNavItem(
+                          context,
                           icon: Icons.business,
                           label: 'Business Directories',
                           isSelected: widget.currentRoute

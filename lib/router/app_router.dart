@@ -18,6 +18,8 @@ import 'package:osp_broker_admin/features/cms/presentation/pages/cms_page.dart';
 import 'package:osp_broker_admin/features/dashboard/presentation/dashboard_page.dart';
 import 'package:osp_broker_admin/features/forums/presentation/pages/forums_page.dart';
 import 'package:osp_broker_admin/features/membership/presentation/pages/membership_page.dart';
+import 'package:osp_broker_admin/features/categories/presentation/pages/categories_page.dart';
+import 'package:osp_broker_admin/features/directory_order/presentation/directory_order_page.dart';
 import 'package:osp_broker_admin/features/rfp/presentation/pages/rfp_detail_page.dart';
 import 'package:osp_broker_admin/features/rfp/presentation/pages/rfps_page.dart';
 import 'package:osp_broker_admin/features/settings/presentation/settings_page.dart';
@@ -191,6 +193,25 @@ final routerProvider = Provider<GoRouter>((ref) {
             name: 'plans',
             pageBuilder: (context, state) => const NoTransitionPage(
               child: MembershipPage(),
+            ),
+          ),
+
+          // The ONE category/industry list — forum, auctions and directory
+          // all draw from it.
+          GoRoute(
+            path: '/categories',
+            name: 'categories',
+            pageBuilder: (context, state) => const NoTransitionPage(
+              child: CategoriesPage(),
+            ),
+          ),
+
+          // Which businesses lead each landing-page row, and in what order.
+          GoRoute(
+            path: '/directory-order',
+            name: 'directory-order',
+            pageBuilder: (context, state) => const NoTransitionPage(
+              child: DirectoryOrderPage(),
             ),
           ),
 
