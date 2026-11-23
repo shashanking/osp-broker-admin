@@ -55,6 +55,15 @@ const List<CmsSectionSpec> kCmsSections = [
     title: 'Home — Hero',
     description: 'The hero banner at the top of the home page.',
     fields: [
+      CmsFieldSpec('brandTagline', 'Brand tagline'),
+      CmsFieldSpec('headline', 'Headline', kind: CmsFieldKind.multiline),
+      CmsFieldSpec('lead', 'Lead paragraph', kind: CmsFieldKind.multiline),
+      CmsFieldSpec('primaryCtaLabel', 'Primary button label'),
+      CmsFieldSpec('vendorCtaLabel', 'Vendor button label'),
+      CmsFieldSpec('productsCtaLabel', 'Products button label'),
+      // Below: the previous hero's fields. The page no longer reads them, but
+      // saved documents still carry them, so they stay editable rather than
+      // disappearing from under whoever wrote them.
       CmsFieldSpec('welcomePillText', 'Welcome pill text'),
       CmsFieldSpec('headlinePrefix', 'Headline prefix',
           kind: CmsFieldKind.multiline),
