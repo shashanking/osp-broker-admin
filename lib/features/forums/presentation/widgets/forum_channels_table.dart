@@ -1,17 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:osp_broker_admin/features/forums/application/forum_admin_notifier.dart';
+import 'channel_dialog.dart';
 
 import '../../domain/forum_models.dart';
 
 /// Read-only table of the fixed, membership-bound channels.
 /// Styling is copied 1:1 from [ForumForumsTable] (same container, header
 /// gradient, row striping, pill chrome). No edit/delete affordances.
-class ForumChannelsTable extends StatelessWidget {
+class ForumChannelsTable extends ConsumerWidget {
   final List<Channel> channels;
   const ForumChannelsTable({super.key, required this.channels});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(children: [
+      Align(
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.add),
+            label: const Text('Add Forum'),
+            onPressed: () => showDialog(
+                context: context, builder: (_) => const ChannelDialog()),
+          ),
+        ),
+      ),
+      Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -117,6 +133,7 @@ class ForumChannelsTable extends StatelessWidget {
                             color: Color(0xFF222B45),
                             fontSize: 16,
                             letterSpacing: 0.2))),
+                SizedBox(width: 96),
               ],
             ),
           ),
@@ -139,17 +156,18 @@ class ForumChannelsTable extends StatelessWidget {
           }).toList(),
         ],
       ),
-    );
+    ),
+    ]);
   }
 }
 
-class _ChannelRow extends StatelessWidget {
+class _ChannelRow extends ConsumerWidget {
   final Channel channel;
   final Color? rowColor;
   const _ChannelRow({required this.channel, this.rowColor});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       color: rowColor,
       child: Padding(
@@ -169,7 +187,7 @@ class _ChannelRow extends StatelessWidget {
             Expanded(
               flex: 3,
               child: Text(
-                channel.name,
+                channel.isArchived ? '${channel.name} (archived)' : channel.name,
                 style: const TextStyle(fontWeight: FontWeight.w500),
               ),
             ),
@@ -177,7 +195,9 @@ class _ChannelRow extends StatelessWidget {
             Expanded(
               flex: 2,
               child: Text(
-                'Tier ${channel.level}',
+                channel.allowedLevels.isEmpty
+                    ? 'Tier ${channel.level}'
+                    : 'Levels ${channel.allowedLevels.join(', ')}',
                 style: const TextStyle(
                     color: Colors.blueGrey, fontWeight: FontWeight.w500),
               ),
@@ -243,6 +263,27 @@ class _ChannelRow extends StatelessWidget {
               child: Text(
                 channel.createdAt.toIso8601String().substring(0, 10),
               ),
+            ),
+            SizedBox(
+              width: 96,
+              child: Row(children: [
+                IconButton(
+                  tooltip: 'Edit',
+                  icon: const Icon(Icons.edit, size: 20),
+                  onPressed: () => showDialog(
+                      context: context,
+                      builder: (_) => ChannelDialog(channel: channel)),
+                ),
+                IconButton(
+                  tooltip: channel.isArchived ? 'Unarchive' : 'Archive',
+                  icon: Icon(
+                      channel.isArchived ? Icons.unarchive : Icons.archive,
+                      size: 20),
+                  onPressed: () => ref
+                      .read(forumAdminNotifierProvider.notifier)
+                      .setChannelArchived(channel.id, !channel.isArchived),
+                ),
+              ]),
             ),
           ],
         ),

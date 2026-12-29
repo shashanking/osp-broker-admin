@@ -312,6 +312,14 @@ class _DashboardLayoutState extends State<DashboardLayout> {
                           onTap: () => context.go('/plans'),
                           isTablet: shouldCollapseSidebar,
                         ),
+                        _buildNavItem(
+                          context,
+                          icon: Icons.visibility,
+                          label: 'Profile Visibility',
+                          isSelected: widget.currentRoute == '/profile-visibility',
+                          onTap: () => context.go('/profile-visibility'),
+                          isTablet: shouldCollapseSidebar,
+                        ),
                         const SizedBox(height: 8),
                         Container(
                           margin: const EdgeInsets.only(
@@ -569,6 +577,16 @@ class _DashboardLayoutState extends State<DashboardLayout> {
                     isSelected: widget.currentRoute == '/plans',
                     onTap: () {
                       context.go('/plans');
+                      Navigator.pop(context);
+                    },
+                  ),
+                  _buildDrawerItem(
+                    context,
+                    icon: Icons.visibility,
+                    label: 'Profile Visibility',
+                    isSelected: widget.currentRoute == '/profile-visibility',
+                    onTap: () {
+                      context.go('/profile-visibility');
                       Navigator.pop(context);
                     },
                   ),

@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:osp_broker_admin/features/forums/application/forum_admin_notifier.dart';
 
 import '../../domain/forum_models.dart';
 import '../pages/topic_detail_page.dart';
@@ -149,6 +151,7 @@ class ForumTopicsTable extends StatelessWidget {
                       style: TextStyle(
                           fontWeight: FontWeight.bold, color: Colors.black87)),
                 ),
+                SizedBox(width: 48),
               ],
             ),
           ),
@@ -168,14 +171,14 @@ class ForumTopicsTable extends StatelessWidget {
   }
 }
 
-class _TopicRow extends StatelessWidget {
+class _TopicRow extends ConsumerWidget {
   final Topic topic;
   final List<Forum> forums;
   final Color? rowColor;
   const _TopicRow({required this.topic, required this.forums, this.rowColor});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final forumName = forums
         .firstWhere(
           (f) => f.id == topic.forumId,
@@ -314,6 +317,32 @@ class _TopicRow extends StatelessWidget {
                     topic.updatedAt.toIso8601String().substring(0, 10),
                     style: const TextStyle(fontSize: 12),
                     textAlign: TextAlign.left,
+                  ),
+                ),
+                SizedBox(
+                  width: 48,
+                  child: PopupMenuButton<bool>(
+                    tooltip: 'Archive / unarchive topic',
+                    icon: const Icon(Icons.archive_outlined, size: 20),
+                    onSelected: (archived) async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      try {
+                        await ref
+                            .read(forumAdminNotifierProvider.notifier)
+                            .setTopicArchived(topic.id, archived);
+                        messenger.showSnackBar(SnackBar(
+                            content: Text(archived
+                                ? 'Topic archived'
+                                : 'Topic unarchived')));
+                      } catch (e) {
+                        messenger.showSnackBar(
+                            SnackBar(content: Text('Failed: $e')));
+                      }
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: true, child: Text('Archive')),
+                      PopupMenuItem(value: false, child: Text('Unarchive')),
+                    ],
                   ),
                 ),
               ],

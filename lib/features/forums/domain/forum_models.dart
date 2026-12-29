@@ -160,6 +160,9 @@ class Channel {
   final int viewCount;
   final int likeCount;
   final DateTime createdAt;
+  final String description;
+  final List<int> allowedLevels;
+  final bool isArchived;
 
   const Channel({
     required this.id,
@@ -173,6 +176,9 @@ class Channel {
     required this.viewCount,
     required this.likeCount,
     required this.createdAt,
+    this.description = '',
+    this.allowedLevels = const [],
+    this.isArchived = false,
   });
 
   factory Channel.fromJson(Map<String, dynamic> json) {
@@ -189,6 +195,11 @@ class Channel {
       likeCount: json['likeCount'] as int? ?? 0,
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
           DateTime(2000),
+      description: json['description'] as String? ?? '',
+      allowedLevels: (json['allowedLevels'] as List? ?? [])
+          .map((e) => (e as num).toInt())
+          .toList(),
+      isArchived: json['isArchived'] as bool? ?? false,
     );
   }
 }

@@ -124,6 +124,7 @@ class ForumRepository {
   Future<Announcement> createAnnouncement({
     required String title,
     required String description,
+    String? channelId, // null = common announcement
   }) async {
     final response = await _apiService.post(
       '/announcement',
@@ -131,6 +132,7 @@ class ForumRepository {
       data: {
         'title': title,
         'description': description,
+        if (channelId != null) 'channelId': channelId,
       },
     );
     return Announcement.fromJson(response.data['data']);
@@ -203,9 +205,9 @@ class ForumRepository {
     }
   }
 
-  // Channels are fixed (membership-bound). Read-only listing.
   Future<List<Channel>> fetchChannels() async {
-    final response = await _apiService.get('/forum/channels');
+    final response =
+        await _apiService.get('/forum/channels', queryParameters: {'archived': 'true'});
     final channelsData = response.data['data']['channels'];
 
     if (channelsData is List) {
@@ -218,6 +220,27 @@ class ForumRepository {
       throw Exception(
           'Unexpected channels data type: ${channelsData.runtimeType}');
     }
+  }
+
+  Future<void> createChannel({
+    required String name,
+    required String description,
+    required List<int> allowedLevels,
+  }) async {
+    await _apiService.post('/forum/channels', requireAuth: true, data: {
+      'name': name,
+      'description': description,
+      'allowedLevels': allowedLevels,
+    });
+  }
+
+  Future<void> updateChannel(String id, Map<String, dynamic> data) async {
+    await _apiService.put('/forum/channels/$id', requireAuth: true, data: data);
+  }
+
+  Future<void> archiveTopic(String topicId, bool archived) async {
+    await _apiService.post('/forum/topic/$topicId/archive',
+        requireAuth: true, data: {'archived': archived});
   }
 
   // Category CRUD

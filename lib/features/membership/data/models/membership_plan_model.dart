@@ -21,6 +21,7 @@ class MembershipPlanModel {
   final int? monthlyEventQuota;
   final int? outreachCredits;
   final int? messageCharLimit;
+  final int? primeMailCharLimit;
   final double? maxAuctionBidAmount;
   final int? maxConcurrentAuctions;
   final bool canCreatePrivateAuction;
@@ -47,6 +48,7 @@ class MembershipPlanModel {
     this.monthlyEventQuota,
     this.outreachCredits,
     this.messageCharLimit,
+    this.primeMailCharLimit,
     this.maxAuctionBidAmount,
     this.maxConcurrentAuctions,
     this.canCreatePrivateAuction = false,
@@ -80,6 +82,7 @@ class MembershipPlanModel {
       monthlyEventQuota: (json['monthlyEventQuota'] as num?)?.toInt(),
       outreachCredits: (json['outreachCredits'] as num?)?.toInt(),
       messageCharLimit: (json['messageCharLimit'] as num?)?.toInt(),
+      primeMailCharLimit: (json['primeMailCharLimit'] as num?)?.toInt(),
       maxAuctionBidAmount: (json['maxAuctionBidAmount'] as num?)?.toDouble(),
       maxConcurrentAuctions: (json['maxConcurrentAuctions'] as num?)?.toInt(),
       canCreatePrivateAuction: json['canCreatePrivateAuction'] as bool? ?? false,
@@ -105,6 +108,7 @@ class MembershipPlanModel {
       'monthlyEventQuota': monthlyEventQuota,
       'outreachCredits': outreachCredits,
       'messageCharLimit': messageCharLimit,
+      'primeMailCharLimit': primeMailCharLimit,
       'maxAuctionBidAmount': maxAuctionBidAmount,
       'maxConcurrentAuctions': maxConcurrentAuctions,
       'canCreatePrivateAuction': canCreatePrivateAuction,

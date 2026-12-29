@@ -27,6 +27,7 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
   late final TextEditingController _monthlyEventQuota;
   late final TextEditingController _outreachCredits;
   late final TextEditingController _messageCharLimit;
+  late final TextEditingController _primeMailCharLimit;
   late final TextEditingController _maxBidAmount;
   late final TextEditingController _maxAuctions;
   bool _canCreatePrivateAuction = false;
@@ -46,6 +47,7 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
     _monthlyEventQuota = TextEditingController(text: p?.monthlyEventQuota?.toString() ?? '');
     _outreachCredits = TextEditingController(text: p?.outreachCredits?.toString() ?? '');
     _messageCharLimit = TextEditingController(text: p?.messageCharLimit?.toString() ?? '');
+    _primeMailCharLimit = TextEditingController(text: p?.primeMailCharLimit?.toString() ?? '');
     _maxBidAmount = TextEditingController(text: p?.maxAuctionBidAmount?.toString() ?? '');
     _maxAuctions = TextEditingController(text: p?.maxConcurrentAuctions?.toString() ?? '');
     _canCreatePrivateAuction = p?.canCreatePrivateAuction ?? false;
@@ -63,6 +65,7 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
     _monthlyEventQuota.dispose();
     _outreachCredits.dispose();
     _messageCharLimit.dispose();
+    _primeMailCharLimit.dispose();
     _maxBidAmount.dispose();
     _maxAuctions.dispose();
     super.dispose();
@@ -86,6 +89,7 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
       'monthlyEventQuota': asInt(_monthlyEventQuota),
       'outreachCredits': asInt(_outreachCredits),
       'messageCharLimit': asInt(_messageCharLimit),
+      'primeMailCharLimit': asInt(_primeMailCharLimit),
       'maxAuctionBidAmount': asDouble(_maxBidAmount),
       'maxConcurrentAuctions': asInt(_maxAuctions),
       'canCreatePrivateAuction': _canCreatePrivateAuction,
@@ -180,9 +184,11 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
           children: [
             Expanded(child: _limitField(_messageCharLimit, 'Message char limit')),
             const SizedBox(width: 16),
-            Expanded(child: _limitField(_maxBidAmount, 'Max bid amount (\$)')),
+            Expanded(child: _limitField(_primeMailCharLimit, 'PrimeMail char limit')),
           ],
         ),
+        const SizedBox(height: 16),
+        _limitField(_maxBidAmount, 'Max bid amount (\$)'),
         const SizedBox(height: 16),
         Row(
           children: [

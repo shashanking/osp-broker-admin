@@ -18,6 +18,7 @@ import 'package:osp_broker_admin/features/cms/presentation/pages/cms_page.dart';
 import 'package:osp_broker_admin/features/dashboard/presentation/dashboard_page.dart';
 import 'package:osp_broker_admin/features/forums/presentation/pages/forums_page.dart';
 import 'package:osp_broker_admin/features/membership/presentation/pages/membership_page.dart';
+import 'package:osp_broker_admin/features/profile_visibility/profile_visibility_page.dart';
 import 'package:osp_broker_admin/features/categories/presentation/pages/categories_page.dart';
 import 'package:osp_broker_admin/features/directory_order/presentation/directory_order_page.dart';
 import 'package:osp_broker_admin/features/rfp/presentation/pages/rfp_detail_page.dart';
@@ -187,6 +188,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
 
+          GoRoute(
+            path: '/profile-visibility',
+            name: 'profile-visibility',
+            pageBuilder: (context, state) => const NoTransitionPage(
+              child: ProfileVisibilityPage(),
+            ),
+          ),
+
           // Membership Plans section
           GoRoute(
             path: '/plans',
@@ -300,7 +309,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               state.matchedLocation.startsWith('/orders') ||
               state.matchedLocation.startsWith('/game-cosmetics') ||
               state.matchedLocation.startsWith('/cms') ||
-              state.matchedLocation.startsWith('/settings');
+              state.matchedLocation.startsWith('/settings') ||
+              state.matchedLocation.startsWith('/profile-visibility');
 
       debugPrint(
           'Router: Current route: ${state.matchedLocation}, Auth state: $authState');

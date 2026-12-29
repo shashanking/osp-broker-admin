@@ -14,6 +14,7 @@ class _AnnouncementsDialogState extends ConsumerState<AnnouncementsDialog> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   bool _isLoading = false;
+  String? _channelId; // null = common announcement
 
   @override
   void dispose() {
@@ -31,6 +32,7 @@ class _AnnouncementsDialogState extends ConsumerState<AnnouncementsDialog> {
       await ref.read(forumAdminNotifierProvider.notifier).addAnnouncement(
         title: _titleController.text,
         description: _descriptionController.text,
+        channelId: _channelId,
       );
       
       if (mounted) {
@@ -62,6 +64,21 @@ class _AnnouncementsDialogState extends ConsumerState<AnnouncementsDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              DropdownButtonFormField<String?>(
+                value: _channelId,
+                decoration: const InputDecoration(
+                  labelText: 'Post to',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem<String?>(
+                      value: null, child: Text('Common (all forums)')),
+                  ...ref.watch(forumAdminNotifierProvider).channels.map((c) =>
+                      DropdownMenuItem<String?>(value: c.id, child: Text(c.name))),
+                ],
+                onChanged: (v) => setState(() => _channelId = v),
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(

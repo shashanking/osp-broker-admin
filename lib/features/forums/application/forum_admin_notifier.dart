@@ -132,6 +132,33 @@ class ForumAdminNotifier extends StateNotifier<ForumAdminState> {
     }
   }
 
+  Future<void> saveChannel({
+    String? id,
+    required String name,
+    required String description,
+    required List<int> allowedLevels,
+  }) async {
+    if (id == null) {
+      await _repository.createChannel(
+          name: name, description: description, allowedLevels: allowedLevels);
+    } else {
+      await _repository.updateChannel(id, {
+        'name': name,
+        'description': description,
+        'allowedLevels': allowedLevels,
+      });
+    }
+    await loadChannels();
+  }
+
+  Future<void> setChannelArchived(String id, bool archived) async {
+    await _repository.updateChannel(id, {'isArchived': archived});
+    await loadChannels();
+  }
+
+  Future<void> setTopicArchived(String id, bool archived) =>
+      _repository.archiveTopic(id, archived);
+
   // Forums
   Future<void> loadForums() async {
     state = state.copyWith(isLoading: true, error: null);
@@ -260,12 +287,14 @@ class ForumAdminNotifier extends StateNotifier<ForumAdminState> {
   Future<void> addAnnouncement({
     required String title,
     required String description,
+    String? channelId,
   }) async {
     try {
       state = state.copyWith(isLoading: true);
       final announcement = await _repository.createAnnouncement(
         title: title,
         description: description,
+        channelId: channelId,
       );
 
       // Update the announcements list
