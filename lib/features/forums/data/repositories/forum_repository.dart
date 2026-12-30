@@ -103,8 +103,10 @@ class ForumRepository {
   }
 
   // Announcements
-  Future<List<Announcement>> fetchAllAnnouncements() async {
-    final response = await _apiService.get('/announcement');
+  // API: no channelId = common only; channelId = that channel only.
+  Future<List<Announcement>> fetchAllAnnouncements({String? channelId}) async {
+    final response = await _apiService.get('/announcement',
+        queryParameters: channelId == null ? null : {'channelId': channelId});
     final announcementsData = response.data['data'];
 
     // Handle different response structures

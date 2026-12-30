@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:osp_broker_admin/features/forums/application/forum_admin_notifier.dart';
 
 class AnnouncementsDialog extends ConsumerStatefulWidget {
-  const AnnouncementsDialog({super.key});
+  /// Target channel; null = common. No dropdown: the scope is fixed by caller.
+  final String? channelId;
+  const AnnouncementsDialog({super.key, this.channelId});
 
   @override
   ConsumerState<AnnouncementsDialog> createState() => _AnnouncementsDialogState();
@@ -14,7 +16,6 @@ class _AnnouncementsDialogState extends ConsumerState<AnnouncementsDialog> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   bool _isLoading = false;
-  String? _channelId; // null = common announcement
 
   @override
   void dispose() {
@@ -32,7 +33,7 @@ class _AnnouncementsDialogState extends ConsumerState<AnnouncementsDialog> {
       await ref.read(forumAdminNotifierProvider.notifier).addAnnouncement(
         title: _titleController.text,
         description: _descriptionController.text,
-        channelId: _channelId,
+        channelId: widget.channelId,
       );
       
       if (mounted) {
@@ -64,21 +65,6 @@ class _AnnouncementsDialogState extends ConsumerState<AnnouncementsDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DropdownButtonFormField<String?>(
-                value: _channelId,
-                decoration: const InputDecoration(
-                  labelText: 'Post to',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  const DropdownMenuItem<String?>(
-                      value: null, child: Text('Common (all forums)')),
-                  ...ref.watch(forumAdminNotifierProvider).channels.map((c) =>
-                      DropdownMenuItem<String?>(value: c.id, child: Text(c.name))),
-                ],
-                onChanged: (v) => setState(() => _channelId = v),
-              ),
-              const SizedBox(height: 16),
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
@@ -136,7 +122,10 @@ class _AnnouncementsDialogState extends ConsumerState<AnnouncementsDialog> {
 }
 
 class AnnouncementsListDialog extends ConsumerStatefulWidget {
-  const AnnouncementsListDialog({super.key});
+  /// null = common announcements; otherwise that channel's own.
+  final String? channelId;
+  final String? channelName;
+  const AnnouncementsListDialog({super.key, this.channelId, this.channelName});
 
   @override
   ConsumerState<AnnouncementsListDialog> createState() => _AnnouncementsListDialogState();
@@ -152,16 +141,22 @@ class _AnnouncementsListDialogState extends ConsumerState<AnnouncementsListDialo
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text('Announcements'),
+          Flexible(
+            child: Text(widget.channelId == null
+                ? 'Common Announcements'
+                : 'Announcements - ${widget.channelName ?? ''}'),
+          ),
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: () async {
               final result = await showDialog<bool>(
                 context: context,
-                builder: (ctx) => const AnnouncementsDialog(),
+                builder: (ctx) => AnnouncementsDialog(channelId: widget.channelId),
               );
               if (result == true) {
-                await ref.read(forumAdminNotifierProvider.notifier).fetchAllAnnouncements();
+                await ref
+                    .read(forumAdminNotifierProvider.notifier)
+                    .fetchAllAnnouncements(channelId: widget.channelId);
               }
             },
           ),

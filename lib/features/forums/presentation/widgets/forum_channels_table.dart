@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:osp_broker_admin/features/forums/application/forum_admin_notifier.dart';
+import 'announcements_dialog.dart';
 import 'channel_dialog.dart';
 
 import '../../domain/forum_models.dart';
@@ -133,7 +134,7 @@ class ForumChannelsTable extends ConsumerWidget {
                             color: Color(0xFF222B45),
                             fontSize: 16,
                             letterSpacing: 0.2))),
-                SizedBox(width: 96),
+                SizedBox(width: 144),
               ],
             ),
           ),
@@ -265,8 +266,23 @@ class _ChannelRow extends ConsumerWidget {
               ),
             ),
             SizedBox(
-              width: 96,
+              width: 144,
               child: Row(children: [
+                IconButton(
+                  tooltip: 'Announcements',
+                  icon: const Icon(Icons.notifications_active, size: 20),
+                  onPressed: () async {
+                    final notifier =
+                        ref.read(forumAdminNotifierProvider.notifier);
+                    await notifier.fetchAllAnnouncements(channelId: channel.id);
+                    if (!context.mounted) return;
+                    await showDialog(
+                      context: context,
+                      builder: (_) => AnnouncementsListDialog(
+                          channelId: channel.id, channelName: channel.name),
+                    );
+                  },
+                ),
                 IconButton(
                   tooltip: 'Edit',
                   icon: const Icon(Icons.edit, size: 20),

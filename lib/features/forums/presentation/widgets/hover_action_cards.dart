@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 class HoverActionCard extends StatefulWidget {
   final String assetName;
+  final IconData? icon; // overrides assetName when set
   final String title;
   final Color titleColor;
   final VoidCallback onTap;
@@ -12,7 +13,8 @@ class HoverActionCard extends StatefulWidget {
 
   const HoverActionCard({
     super.key,
-    required this.assetName,
+    this.assetName = 'add-poll.png',
+    this.icon,
     required this.title,
     required this.titleColor,
     required this.onTap,
@@ -65,12 +67,14 @@ class _HoverActionCardState extends State<HoverActionCard> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     padding: const EdgeInsets.all(4),
-                    child: Image.asset(
-                      'assets/icons/forum/' + widget.assetName,
-                      width: 20,
-                      height: 20,
-                      color: widget.iconColor,
-                    ),
+                    child: widget.icon != null
+                        ? Icon(widget.icon, size: 20, color: widget.iconColor)
+                        : Image.asset(
+                            'assets/icons/forum/' + widget.assetName,
+                            width: 20,
+                            height: 20,
+                            color: widget.iconColor,
+                          ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

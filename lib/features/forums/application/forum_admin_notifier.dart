@@ -265,10 +265,11 @@ class ForumAdminNotifier extends StateNotifier<ForumAdminState> {
   }
 
   // fetch all announcements
-  Future<void> fetchAllAnnouncements() async {
+  Future<void> fetchAllAnnouncements({String? channelId}) async {
     try {
       state = state.copyWith(isLoading: true);
-      final announcements = await _repository.fetchAllAnnouncements();
+      final announcements =
+          await _repository.fetchAllAnnouncements(channelId: channelId);
       state = state.copyWith(
         announcements: announcements,
         isLoading: false,

@@ -414,8 +414,8 @@ class _ForumsPageState extends ConsumerState<ForumsPage> {
       childAspectRatio: childAspectRatio,
       children: [
         HoverActionCard(
-          assetName: 'add-poll.png',
-          title: 'Announcements',
+          icon: Icons.campaign,
+          title: 'Common Announcements',
           onTap: () async {
             final notifier = ref.read(forumAdminNotifierProvider.notifier);
             await notifier.fetchAllAnnouncements();
