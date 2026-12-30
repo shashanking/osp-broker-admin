@@ -26,6 +26,9 @@ class MembershipPlanModel {
   final int? maxConcurrentAuctions;
   final bool canCreatePrivateAuction;
   final bool canGift;
+  final bool canUsePrimeMail;
+  final int? maxBusinesses; // null = tier default, -1 = unlimited
+  final bool? showCardBusiness; // null = paid plans only
 
   MembershipPlanModel({
     required this.id,
@@ -53,6 +56,9 @@ class MembershipPlanModel {
     this.maxConcurrentAuctions,
     this.canCreatePrivateAuction = false,
     this.canGift = false,
+    this.canUsePrimeMail = true,
+    this.maxBusinesses,
+    this.showCardBusiness,
   });
 
   factory MembershipPlanModel.fromJson(Map<String, dynamic> json) {
@@ -87,6 +93,9 @@ class MembershipPlanModel {
       maxConcurrentAuctions: (json['maxConcurrentAuctions'] as num?)?.toInt(),
       canCreatePrivateAuction: json['canCreatePrivateAuction'] as bool? ?? false,
       canGift: json['canGift'] as bool? ?? false,
+      canUsePrimeMail: json['canUsePrimeMail'] as bool? ?? true,
+      maxBusinesses: (json['maxBusinesses'] as num?)?.toInt(),
+      showCardBusiness: json['showCardBusiness'] as bool?,
     );
   }
 
@@ -113,6 +122,9 @@ class MembershipPlanModel {
       'maxConcurrentAuctions': maxConcurrentAuctions,
       'canCreatePrivateAuction': canCreatePrivateAuction,
       'canGift': canGift,
+      'canUsePrimeMail': canUsePrimeMail,
+      'maxBusinesses': maxBusinesses,
+      'showCardBusiness': showCardBusiness,
     };
   }
 

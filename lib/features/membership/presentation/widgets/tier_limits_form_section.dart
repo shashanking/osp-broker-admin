@@ -32,6 +32,9 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
   late final TextEditingController _maxAuctions;
   bool _canCreatePrivateAuction = false;
   bool _canGift = false;
+  late final TextEditingController _maxBusinesses;
+  bool _canUsePrimeMail = true;
+  bool _showCardBusiness = false;
 
   @override
   void initState() {
@@ -52,6 +55,9 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
     _maxAuctions = TextEditingController(text: p?.maxConcurrentAuctions?.toString() ?? '');
     _canCreatePrivateAuction = p?.canCreatePrivateAuction ?? false;
     _canGift = p?.canGift ?? false;
+    _maxBusinesses = TextEditingController(text: p?.maxBusinesses?.toString() ?? '');
+    _canUsePrimeMail = p?.canUsePrimeMail ?? true;
+    _showCardBusiness = p?.showCardBusiness ?? (p?.level ?? 0) > 0;
   }
 
   @override
@@ -68,6 +74,7 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
     _primeMailCharLimit.dispose();
     _maxBidAmount.dispose();
     _maxAuctions.dispose();
+    _maxBusinesses.dispose();
     super.dispose();
   }
 
@@ -94,6 +101,9 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
       'maxConcurrentAuctions': asInt(_maxAuctions),
       'canCreatePrivateAuction': _canCreatePrivateAuction,
       'canGift': _canGift,
+      'canUsePrimeMail': _canUsePrimeMail,
+      'maxBusinesses': asInt(_maxBusinesses),
+      'showCardBusiness': _showCardBusiness,
     };
   }
 
@@ -202,6 +212,8 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
         _limitField(_monthlyEventQuota, 'Events / month'),
         const SizedBox(height: 16),
         _limitField(_maxAuctions, 'Max active auctions'),
+        const SizedBox(height: 16),
+        _limitField(_maxBusinesses, 'Max businesses (blank = tier default, -1 = unlimited)'),
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -214,6 +226,18 @@ class TierLimitsFormSectionState extends State<TierLimitsFormSection> {
           title: const Text('Can gift items to other users'),
           value: _canGift,
           onChanged: (v) => setState(() => _canGift = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('PrimeMail access'),
+          value: _canUsePrimeMail,
+          onChanged: (v) => setState(() => _canUsePrimeMail = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Show business on member card'),
+          value: _showCardBusiness,
+          onChanged: (v) => setState(() => _showCardBusiness = v),
         ),
       ],
     );
